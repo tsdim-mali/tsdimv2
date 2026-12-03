@@ -2129,7 +2129,7 @@ function ouvrirAdmin(){
     +'<div class="fm-actions"><button class="btn-action primary" id="admGo" style="background:#f58220">Créer</button></div>'
     +'<div id="admOut" style="display:none;margin-top:10px"><label>Message à envoyer au client</label><textarea id="admMsg" rows="4" readonly style="width:100%;font-size:.8rem"></textarea><button class="btn-action primary" id="admC1" style="width:100%;margin-top:6px">📋 Copier le message</button>'
     +'<label>Ligne à ajouter dans licence.js</label><textarea id="admLine" rows="3" readonly style="width:100%;font-size:.75rem"></textarea><button class="btn-action primary" id="admC2" style="width:100%;margin-top:6px">📋 Copier la ligne</button></div>'
-    +((typeof URL_COMPTES==='string'&&URL_COMPTES)?'<h3 style="margin:18px 0 6px">👥 Utilisateurs (en direct)</h3><button class="btn-action primary" id="admPromoBtn" style="width:100%;margin-bottom:6px;background:#9333ea">🎟️ Codes promo</button><button class="btn-action primary" id="admMsgBtn" style="width:100%;margin-bottom:6px;background:#0ea5e9">📢 Envoyer un message aux clients</button><button class="btn-action primary" id="admLive" style="width:100%">🔄 Actualiser</button><div id="admLiveOut" style="overflow-x:auto;margin-top:8px"></div>':'')
+    +((typeof URL_COMPTES==='string'&&URL_COMPTES)?'<h3 style="margin:18px 0 6px">👥 Utilisateurs (en direct)</h3><button class="btn-action primary" id="admMsgBtn" style="width:100%;margin-bottom:6px;background:#0ea5e9">📢 Envoyer un message aux clients</button><button class="btn-action primary" id="admLive" style="width:100%">🔄 Actualiser</button><div id="admLiveOut" style="overflow-x:auto;margin-top:8px"></div>':'')
     +'<div class="fm-actions"><button class="btn-action warning" id="admClose">Fermer</button></div></div>';
   document.body.appendChild(ov);
   var q=function(i){return ov.querySelector('#'+i)};
@@ -2208,7 +2208,6 @@ function ouvrirAdmin(){
       ov2.querySelector('#prListe').onclick=function(e){var c=e.target.dataset&&e.target.dataset.c;if(!c)return;
         formModal('Supprimer le code',[],function(){appel({action:'promoSuppr',c:c}).then(function(d){alert(d.ok?'✅ Code supprimé':'❌ '+(d.msg||'Erreur'));rec()})},'Supprimer le code <b>'+c+'</b> ?')};
     };
-    q('admPromoBtn').onclick=ouvrirPromos;
     var tm=setInterval(function(){if(!document.body.contains(ov)){clearInterval(tm);return}charger()},15000);
     ov.addEventListener('click',function(e){
       var t=e.target;if(!t.dataset||!t.dataset.a)return;
@@ -2450,7 +2449,6 @@ window.ouvrirPromoClient=function(){
     }).catch(function(){alert('❌ Connexion impossible. Vérifiez votre internet.')});
   },'Le code vous ajoute des jours à votre licence.');
 };
-if(modeCompte())bouton('🎟️ Code promo',window.ouvrirPromoClient);
 window.ouvrirAssistant=function(){
   var s=null;try{s=JSON.parse(store.getItem('tsdim_compte'))}catch(e){}
   if(!s||!s.u||!(s.tk||s.p))return alert("⚠️ Connectez-vous d'abord avec votre compte pour utiliser l'assistant.");
