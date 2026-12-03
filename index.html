@@ -1685,7 +1685,7 @@ function genererFacture(valPan,valBat,prix){
     doc.setFillColor(10,77,148);doc.rect(110,y,80,10,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');
     doc.text('RESTE À PAYER',114,y+7);doc.text(fcfa(reste),187,y+7,{align:'right'});y+=10;
   }
-  y+=4;window.historiqueFacture(numero,dateStr,client,ttc);
+  var fid=numero+'_'+now.getTime().toString(36);y+=4;window.historiqueFacture(numero,dateStr,client,ttc,fid);
   var mention=infoEnt().mention;
   if(mention){doc.setFont('helvetica','italic');doc.setFontSize(8.5);doc.setTextColor(71,85,105);var ml=doc.splitTextToSize(mention,170);doc.text(ml,20,y);y+=ml.length*4.5+3}
   doc.setFont('helvetica','bold');y+=7;
@@ -1709,6 +1709,7 @@ function genererFacture(valPan,valBat,prix){
   for(var i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,116,139);
     doc.text('Document établi avec TSDim  |  Page '+i+'/'+n,105,290,{align:'center'})}
   var nom='Facture_TSDim_'+client.replace(/[^\w\-]+/g,'_')+'_'+numero+'.pdf',buf=doc.output('arraybuffer');
+  try{window.factureCloud.apres(fid,numero,dateStr,client,ttc,nom,buf)}catch(e){}
   if(String(prix[15]).indexOf('partager')>=0&&!/iPad|iPhone|iPod/.test(navigator.userAgent))setTimeout(function(){window.partagerFacture(buf,nom,numero,client,ttc)},700);
   var cl=(window.claude&&window.claude.use)?window.claude.use('downloads'):Promise.resolve(null);
   cl.catch(function(){return null}).then(function(dl){
@@ -2344,7 +2345,85 @@ calculer=function(){var res=calc0.apply(this,arguments);try{ajouterTechnique()}c
 /* ---------- 2. Factures : catalogue, historique, partage ---------- */
 window.catalogue=function(){var c=lire('tsdim_catalogue',null);return (c&&c.length===15)?c:[0,0,0,1,6,0,0,0,0,'',0,0,0,0,0]};
 window.saveCatalogue=function(v){var c=[];for(var i=0;i<15;i++)c.push(0);[0,1,2,6,7,8,11,12,14].forEach(function(i){c[i]=Number(v[i])||0});ecrire('tsdim_catalogue',c)};
-window.historiqueFacture=function(num,date,client,ttc){var h=lire('tsdim_fac_hist',[]);h.unshift({n:num,d:date,c:client,t:Math.round(ttc)});ecrire('tsdim_fac_hist',h.slice(0,300))};
+/* Copie du PDF de chaque facture (IndexedDB), pour pouvoir la rouvrir depuis « Mes factures » */
+window.pdfStock=(function(){
+  var DB='tsdim_pdf',ST='f';
+  function ouvrir(){return new Promise(function(ok,ko){try{var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}}catch(e){ko(e)}})}
+  function tx(mode,fn){return ouvrir().then(function(db){return new Promise(function(ok,ko){var t=db.transaction(ST,mode),res=fn(t.objectStore(ST));t.oncomplete=function(){ok(res&&res.result)};t.onerror=function(){ko(t.error)};t.onabort=function(){ko(t.error)}})})}
+  return {
+    put:function(num,buf,nom){return tx('readwrite',function(o){return o.put({buf:buf,nom:nom},num)}).catch(function(){})},
+    get:function(num){return tx('readonly',function(o){return o.get(num)}).catch(function(){return null})},
+    del:function(num){return tx('readwrite',function(o){return o.delete(num)}).catch(function(){})},
+    vider:function(){return tx('readwrite',function(o){return o.clear()}).catch(function(){})}
+  };
+})();
+window.compteActuel=function(){try{var c=JSON.parse(store.getItem('tsdim_compte'));return (c&&c.u)?String(c.u).toLowerCase():''}catch(e){return ''}};
+/* Synchronisation avec le serveur (PDF dans Google Drive, visibles seulement par le compte) */
+window.factureCloud=(function(){
+  function sess(){try{var s=JSON.parse(store.getItem('tsdim_compte'));return (s&&s.u&&(s.tk||s.p))?s:null}catch(e){return null}}
+  function actif(){return typeof URL_COMPTES==='string'&&!!URL_COMPTES&&!!sess()}
+  function post(act,extra){
+    var s=sess();if(!s)return Promise.reject(new Error('pas de session'));
+    var o={action:act,u:s.u,s:'1'};if(s.tk)o.tk=s.tk;else o.p=s.p;
+    for(var k in extra)o[k]=extra[k];
+    return fetch(URL_COMPTES,{method:'POST',body:JSON.stringify(o)}).then(function(r){return r.json()});
+  }
+  function b64(buf){var u=new Uint8Array(buf),r='',n=0x8000;for(var i=0;i<u.length;i+=n)r+=String.fromCharCode.apply(null,u.subarray(i,i+n));return btoa(r)}
+  function deb64(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+  function att(){return lire('tsdim_fac_att',[])}
+  function envoyerUn(x){
+    return window.pdfStock.get(x.id).then(function(r){
+      if(!r||!r.buf)return true;
+      return post('factureSauver',{id:x.id,n:x.n,d:x.d,c:x.c,t:x.t,pdf:b64(r.buf)}).then(function(d){return !!d.ok});
+    });
+  }
+  var enCours=null;
+  function sync(){
+    if(!actif())return Promise.resolve();
+    if(enCours)return enCours;
+    var moi=window.compteActuel();
+    var tout=att(),mine=tout.filter(function(x){return x.u===moi}),autres=tout.filter(function(x){return x.u!==moi});
+    if(!mine.length)return Promise.resolve();
+    var reste=[];
+    enCours=mine.reduce(function(p,x){
+      return p.then(function(){return envoyerUn(x).then(function(ok){if(!ok)reste.push(x)}).catch(function(){reste.push(x)})});
+    },Promise.resolve()).then(function(){ecrire('tsdim_fac_att',autres.concat(reste));enCours=null},function(){enCours=null});
+    return enCours;
+  }
+  return {
+    actif:actif,
+    apres:function(id,n,d,c,t,nom,buf){
+      window.pdfStock.put(id,buf,nom).then(function(){
+        var a=att();a.push({id:id,n:n,d:d,c:c,t:Math.round(t),nom:nom,u:window.compteActuel()});ecrire('tsdim_fac_att',a);
+        return sync();
+      });
+    },
+    sync:sync,
+    liste:function(){return post('factureListe').then(function(d){return d.ok?d.liste:null}).catch(function(){return null})},
+    lire:function(id){return post('factureLire',{id:id}).then(function(d){return d.ok?{buf:deb64(d.pdf),nom:d.nom}:null}).catch(function(){return null})},
+    vider:function(){return post('factureVider').then(function(d){return !!d.ok}).catch(function(){return false})}
+  };
+})();
+window.ouvrirFactureStockee=function(id){
+  var w=null;try{w=window.open('about:blank','_blank')}catch(e){}
+  window.pdfStock.get(id).then(function(r){
+    if(r&&r.buf)return r;
+    if(!window.factureCloud.actif())return null;
+    return window.factureCloud.lire(id).then(function(c){if(c)window.pdfStock.put(id,c.buf,c.nom);return c});
+  }).then(function(r){
+    if(!r||!r.buf){if(w)w.close();alert("Impossible d'ouvrir cette facture : son PDF n'est pas disponible (facture créée avant la mise à jour, ou pas de connexion internet).");return}
+    var url=URL.createObjectURL(new Blob([r.buf],{type:'application/pdf'}));
+    if(w){w.location.href=url;setTimeout(function(){URL.revokeObjectURL(url)},120000);return}
+    var ov=document.createElement('div');ov.className='fm-overlay';
+    ov.innerHTML='<div class="fm-box" style="max-width:420px;text-align:center"><h2>🧾 Facture</h2>'
+      +'<a class="btn-action primary" href="'+url+'" target="_blank" style="display:block;text-decoration:none;margin-top:8px">👁️ Ouvrir le PDF</a>'
+      +'<a class="btn-action primary" href="'+url+'" download="'+String(r.nom||'facture.pdf').replace(/"/g,'')+'" style="display:block;text-decoration:none;margin-top:8px;background:#64748b">📥 Télécharger</a>'
+      +'<div class="fm-actions"><button class="btn-action warning" id="pfFerme">Fermer</button></div></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#pfFerme').onclick=function(){ov.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000)};
+  });
+};
+window.historiqueFacture=function(num,date,client,ttc,id){var h=lire('tsdim_fac_hist',[]);h.unshift({n:num,d:date,c:client,t:Math.round(ttc),id:id||num,u:window.compteActuel()});var reste=h.slice(300);ecrire('tsdim_fac_hist',h.slice(0,300));reste.forEach(function(x){try{window.pdfStock.del(x.id||x.n)}catch(e){}})};
 window.partagerFacture=function(buf,nom,num,client,ttc){
   try{var f=new File([buf],nom,{type:'application/pdf'});
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Facture '+num,text:'Facture '+num+' - '+fcfa(ttc)}).catch(function(){});return}
@@ -2357,10 +2436,44 @@ function texte(titre,html){
   document.body.appendChild(ov);ov.querySelector('#txFerme').onclick=function(){ov.remove()};return ov;
 }
 window.ouvrirFactures=function(){
-  var h=lire('tsdim_fac_hist',[]),tot=h.reduce(function(s,x){return s+(x.t||0)},0);
-  var ov=texte('📚 Mes factures',h.length?'<p><b>'+h.length+'</b> facture(s) - total : <b>'+fcfa(tot)+'</b></p><div style="overflow-x:auto"><table style="width:100%;font-size:.8rem;border-collapse:collapse"><tr><th>N°</th><th>Date</th><th>Client</th><th>Total</th></tr>'+h.map(function(x){return '<tr><td>'+x.n+'</td><td>'+x.d+'</td><td>'+String(x.c).replace(/</g,'&lt;')+'</td><td>'+fcfa(x.t)+'</td></tr>'}).join('')+'</table></div><div class="fm-actions"><button class="btn-action primary" id="fhCopy">📋 Copier (tableur)</button><button class="btn-action warning" id="fhDel">Vider</button></div>':'<p>Aucune facture pour le moment. Elles apparaissent ici après chaque téléchargement.</p>');
-  var c=ov.querySelector('#fhCopy');if(c)c.onclick=function(){copierTexte('Numero;Date;Client;Total\n'+h.map(function(x){return [x.n,x.d,x.c,x.t].join(';')}).join('\n'))};
-  var d=ov.querySelector('#fhDel');if(d)d.onclick=function(){if(confirm('Effacer tout l\'historique des factures ?')){ecrire('tsdim_fac_hist',[]);ov.remove()}};
+  var cur=window.compteActuel(),cloud=window.factureCloud.actif();
+  var ov=texte('📚 Mes factures','<div id="fhCorps"></div>'),corps=ov.querySelector('#fhCorps');
+  var etat=cloud?'⏳ Synchronisation…':'',serveur=null;
+  function dkey(d){var p=String(d).split('/');return (+p[2]||0)*10000+(+p[1]||0)*100+(+p[0]||0)}
+  function locales(){return lire('tsdim_fac_hist',[]).filter(function(x){return !x.u||x.u===cur}).map(function(x){return {id:x.id||x.n,n:x.n,d:x.d,c:x.c,t:x.t}})}
+  function fusion(){
+    var loc=locales();if(!serveur)return loc;
+    var ids={};serveur.forEach(function(x){ids[x.id]=1});
+    return loc.filter(function(x){return !ids[x.id]}).concat(serveur).sort(function(a,b){return dkey(b.d)-dkey(a.d)});
+  }
+  function dessiner(){
+    var h=fusion(),tot=h.reduce(function(s,x){return s+(x.t||0)},0);
+    if(!h.length){corps.innerHTML='<p>Aucune facture pour le moment. Elles apparaissent ici après chaque téléchargement.</p>'+(etat?'<p style="font-size:.8rem;color:#64748b">'+etat+'</p>':'');return}
+    corps.innerHTML='<p><b>'+h.length+'</b> facture(s) - total : <b>'+fcfa(tot)+'</b></p>'
+      +'<p style="font-size:.8rem;color:#64748b;margin:0 0 6px">👆 Touchez une facture pour l\'ouvrir.'+(etat?' · '+etat:'')+'</p>'
+      +'<div style="overflow-x:auto"><table style="width:100%;font-size:.8rem;border-collapse:collapse"><tr><th>N°</th><th>Date</th><th>Client</th><th>Total</th></tr>'
+      +h.map(function(x){return '<tr class="fhLigne" data-id="'+String(x.id).replace(/[^\w\-]/g,'')+'" style="cursor:pointer"><td>'+esc2(x.n)+'</td><td>'+esc2(x.d)+'</td><td>'+esc2(x.c)+'</td><td>'+fcfa(x.t)+'</td></tr>'}).join('')+'</table></div>'
+      +'<div class="fm-actions"><button class="btn-action primary" id="fhCopy">📋 Copier (tableur)</button><button class="btn-action warning" id="fhDel">Vider</button></div>';
+    corps.querySelectorAll('.fhLigne').forEach(function(tr){tr.onclick=function(){window.ouvrirFactureStockee(tr.getAttribute('data-id'))}});
+    corps.querySelector('#fhCopy').onclick=function(){copierTexte('Numero;Date;Client;Total\n'+h.map(function(x){return [x.n,x.d,x.c,x.t].join(';')}).join('\n'))};
+    corps.querySelector('#fhDel').onclick=function(){
+      if(!confirm("Effacer tout l'historique des factures de ce compte ?"+(cloud?"\nElles seront aussi supprimées du serveur.":"")))return;
+      var tous=lire('tsdim_fac_hist',[]),garde=tous.filter(function(x){return x.u&&x.u!==cur});
+      tous.forEach(function(x){if(!x.u||x.u===cur){try{window.pdfStock.del(x.id||x.n)}catch(e){}}});
+      if(serveur)serveur.forEach(function(x){try{window.pdfStock.del(x.id)}catch(e){}});
+      ecrire('tsdim_fac_hist',garde);
+      var att=lire('tsdim_fac_att',[]).filter(function(x){return x.u!==cur});ecrire('tsdim_fac_att',att);
+      if(cloud)window.factureCloud.vider();
+      ov.remove();
+    };
+  }
+  dessiner();
+  if(cloud){
+    window.factureCloud.sync().then(function(){return window.factureCloud.liste()}).then(function(l){
+      if(l){serveur=l;etat='☁️ Synchronisées avec votre compte'}else etat='⚠️ Hors ligne : factures de cet appareil';
+      if(document.body.contains(ov))dessiner();
+    });
+  }
 };
 
 /* ---------- 3. Aide, conditions, confidentialité, support ---------- */
@@ -2394,7 +2507,7 @@ function clSuggest(){var dl=document.getElementById('listeClients');if(!dl)retur
 window.trouverFicheClient=function(nom){var n=String(nom||'').trim().toLowerCase();return clLire().filter(function(c){return c.n.toLowerCase()===n})[0]||null};
 var hf0=window.historiqueFacture;
 window.historiqueFacture=function(num,date,client,ttc){
-  if(hf0)hf0(num,date,client,ttc);
+  if(hf0)hf0.apply(null,arguments);
   try{if(!client||client==='Client')return;var l=clLire(),n=client.trim().toLowerCase(),c=l.filter(function(x){return x.n.toLowerCase()===n})[0];
     if(!c){c={n:client.trim(),t:'',note:'',nb:0,tot:0};l.unshift(c)}
     c.nb=(c.nb||0)+1;c.tot=(c.tot||0)+Math.round(ttc);c.d=date;clEcrire(l)}catch(e){}
