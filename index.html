@@ -2761,37 +2761,32 @@ window.ouvrirFormation=function(){
 bouton('🎓 Formation',window.ouvrirFormation);
 /* Documents PDF (fiches techniques onduleurs, etc.) : modifiez cette liste */
 var DOCS_PDF=[
- 
+  /* Onduleurs Deye */
   {cat:"Onduleurs Deye",titre:"Hybride monophasé SUN-3.6 à 5K-SG03LP1-EU : manuel (EN)",url:"onduleur-deye-hybride-monophase-SUN-3.6-5K-manuel.pdf"},
   {cat:"Onduleurs Deye",titre:"Hybride triphasé SUN-5 à 25K-SG01HP3-EU : fiche technique (FR)",url:"onduleur-deye-hybride-triphase-SUN-5-25K-fiche-technique.pdf",img:"images/deye.png"},
-  {cat:"Optimiseur",titre:"Optimiseur de module PV SUN-XLO2-B: fiche technique (FR)",url:".trashed-1796049725-【B】Datasheet_SUN-XL02-B_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hors Off-Grid Monophasé",url:".trashed-1796049726-【B】Datasheet_SUN-3-6K-OG01LP1-EU-AM2_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf"},
-
-  
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-12/14/16K-SG01LP1-EU",url:".trashed-1796049725-【B】Datasheet_SUN-12-18K-SG01LP1-EU-AM3-P_20251114_fr.pdf"},
-  {cat:"Micro-Onduleur Deye",titre:"Micro-Onduleur SUN-M130/160/180/200/220G4-EU-Q0",url:".trashed-1796049725-【B】Datasheet_SUN-XL02-B_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796049726-【B】Datasheet_SUN-3-6K-OG01LP1-EU-AM2_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-12-14K-SG01LP1_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-M130-160-180-200-220G4-EU-Q0_20251030_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf"},
-  {cat:"Onduleurs Deye",titre:"Onduleur Hybride Monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf"},
-  
-  
-
-  {cat:"Onduleurs",titre:"IVEM8048-II /// IVEM12048-II : guide d'utilisation (EN)",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf",img:"images/ivem12048-ii-488.webp"},
+  {cat:"Onduleurs Deye",titre:"Hybride monophasé SUN-3.6/5/6/7/7.6/8K-SG05LP1-EU-SM2-P : fiche technique (FR)",url:".trashed-1796050230-【B】Datasheet_SUN-3.6-8K-SG05LP1-EU-SM2-P_20251110_fr.pdf"},
+  {cat:"Onduleurs Deye",titre:"Hybride monophasé SUN-12 à 18K-SG01LP1-EU-AM3-P : fiche technique (FR)",url:".trashed-1796049725-【B】Datasheet_SUN-12-18K-SG01LP1-EU-AM3-P_20251114_fr.pdf"},
+  {cat:"Onduleurs Deye",titre:"Hybride monophasé SUN-12/14K-SG01LP1 : fiche technique (FR)",url:".trashed-1796050230-【B】Datasheet_SUN-12-14K-SG01LP1_20251030_fr.pdf"},
+  {cat:"Onduleurs Deye",titre:"Hors réseau monophasé SUN-3/6K-OG01LP1-EU-AM2 : fiche technique (FR)",url:".trashed-1796049726-【B】Datasheet_SUN-3-6K-OG01LP1-EU-AM2_20251030_fr.pdf"},
   {cat:"Onduleurs Deye",titre:"Solution industrielle et commerciale 100 kW à 2,5 MW (FR)",url:"onduleur-deye-solution-industrielle-100kW-2.5MW.pdf",img:"images/image.png"},
+  /* Optimiseur et micro-onduleur Deye */
+  {cat:"Optimiseur",titre:"Optimiseur de module PV SUN-XL02-B : fiche technique (FR)",url:".trashed-1796049725-【B】Datasheet_SUN-XL02-B_20251030_fr.pdf"},
+  {cat:"Micro-Onduleur Deye",titre:"Micro-onduleur SUN-M130/160/180/200/220G4-EU-Q0 : fiche technique (FR)",url:".trashed-1796050230-【B】Datasheet_SUN-M130-160-180-200-220G4-EU-Q0_20251030_fr.pdf"},
+  /* Onduleurs */
   {cat:"Onduleurs",titre:"IVEM8048-II : manuel de l'utilisateur (FR)",url:"onduleur-IVEM8048-II-manuel-fr.pdf",img:"images/ivem12048-ii-488.webp"},
   {cat:"Onduleurs",titre:"IVEM8048-II / IVEM12048-II : guide d'utilisation (EN)",url:"onduleur-IVEM8048-II-IVEM12048-II-guide.pdf",img:"images/ivem12048-ii-488.webp"},
   {cat:"Onduleurs",titre:"IVPS / IVPM : guide d'utilisation (EN)",url:"onduleur-IVPS-IVPM-guide.pdf",img:"images/IVPSIVPM.png"},
   {cat:"Onduleurs",titre:"IVPM5048 à 10048 : fiche technique",url:"onduleur-IVPM5048-10048-fiche-technique.pdf",img:"images/IVPM10048.png"},
+  /* Batteries */
   {cat:"Batteries",titre:"FLA48200-P / FLA48230 : manuel d'utilisation (FR)",url:"batterie-FLA48200-P-FLA48230-manuel-fr.pdf",img:"images/fla48200-2.webp"},
-  {cat:"Batteries",titre:"FLA48350TG2 : guide d'utilisation (EN)",url:"batterie-FLA48350TG2-guide.pdf"},
+  {cat:"Batteries",titre:"FLA48350TG2 : guide d'utilisation (EN)",url:"batterie-FLA48350TG2-guide.pdf",img:"images/fla48350tg2.webp"},
   {cat:"Batteries",titre:"FLA48500 : guide d'utilisation (EN)",url:"batterie-FLA48500-guide.pdf"},
   {cat:"Batteries",titre:"LPBF48350 : guide d'utilisation (EN)",url:"batterie-LPBF48350-guide.pdf",img:"images/LPBF.png"},
-  {cat:"Batteries",titre:"LUX-Y-48100HG01 lithium : guide d'utilisation (EN)",url:"batterie-LUX-Y-48100HG01-guide.pdf"}
+  {cat:"Batteries",titre:"LUX-Y-48100HG01 lithium : guide d'utilisation (EN)",url:"batterie-LUX-Y-48100HG01-guide.pdf",img:"images/lux-y-48100hg01.webp"}
 ];
+/* true = une carte dont le PDF est introuvable est cachée ; false = elle reste affichée, grisée, avec « Indisponible » */
+var DOCS_MASQUER_INDISPONIBLES=true;
+
 window.ouvrirDocuments=function(){
   var esc=function(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   /* image de remplacement quand aucune photo n'est indiquée (champ img dans DOCS_PDF) */
@@ -2826,7 +2821,12 @@ window.ouvrirDocuments=function(){
   Array.prototype.forEach.call(ov.querySelectorAll('.lienPdf'),function(a){
     var u=a.getAttribute('data-u');if(/^https?:/i.test(u))return;var c=[u,u.replace(/\.pdf$/i,'-1.pdf')];
     (function essai(i){
-      if(i>=c.length){a.parentNode.classList.add('indispo');a.textContent='Indisponible';a.removeAttribute('href');return}
+      if(i>=c.length){
+        var carte=a.parentNode;
+        if(!DOCS_MASQUER_INDISPONIBLES){carte.classList.add('indispo');a.textContent='Indisponible';a.removeAttribute('href');return}
+        var grille=carte.parentNode;carte.remove();
+        if(grille&&!grille.querySelector('.dcCarte')){var tit=grille.previousElementSibling;if(tit&&tit.tagName==='H3')tit.remove();grille.remove()}
+        return}
       fetch(c[i],{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)a.href=c[i];else essai(i+1)}).catch(function(){})
     })(0);
   });
